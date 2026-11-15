@@ -253,10 +253,6 @@ the other way round works, since both assemblies are referenced automatically.
 - `Editor/BakeFallbackDecorator.cs`: the `[BakeFallback]` button and the picture it renders.
 - `Editor/VRCFallbackDecorator.cs`: the `[VRCFallback]` entries and tag, and its dropdown in the older inspector.
 
-## How this was made
-
-The code in this repository was written by AI (Claude, by Anthropic). The idea, the design, every feature, the testing on real shaders and the decisions on how it should behave are mine (DocMe). I planned it and directed the work; the AI typed it out. Bug reports and pull requests are welcome, and anything that gets merged goes through my own review.
-
 ## License
 
 MIT. See `LICENSE.md`.
