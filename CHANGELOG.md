@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/DocMeVR/SimpleShaderGUI/compare/1.4.0...1.5.0) (2026-12-23)
+
+
+### Features
+
+* lock shaders at upload with the DocMeLock tag ([b282480](https://github.com/DocMeVR/SimpleShaderGUI/commit/b282480b7df9391e7dd42f0b1baefafe3bbd279f))
+
 ## [1.4.0](https://github.com/DocMeVR/SimpleShaderGUI/compare/1.3.0...1.4.0) (2026-12-23)
 
 
