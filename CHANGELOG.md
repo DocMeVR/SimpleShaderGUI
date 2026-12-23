@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/DocMeVR/SimpleShaderGUI/compare/1.3.0...1.4.0) (2026-12-23)
+
+
+### Features
+
+* let users type text into a shader with [TextInput] ([b9e8e95](https://github.com/DocMeVR/SimpleShaderGUI/commit/b9e8e95a8129aefe65b2ddea33edd0a0328ca3c5))
+
 ## [1.3.0](https://github.com/DocMeVR/SimpleShaderGUI/compare/1.2.2...1.3.0) (2026-11-08)
 
 
