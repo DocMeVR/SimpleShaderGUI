@@ -61,7 +61,9 @@ namespace DocMe
         public const string RenderQueueValueName = "docme-si-render-queue-value";
         public const string InstancingName = "docme-si-instancing";
         public const string DoubleSidedGIName = "docme-si-double-sided-gi";
+        public const string LockName = "docme-si-lock";
         public const string ClassicName = "docme-si-classic";
+        public const string KeptClass = "docme-si-kept";
         public const string LanguageName = "docme-si-language";
         public const string ReviewNoteName = "docme-si-language-review";
 
@@ -114,7 +116,7 @@ namespace DocMe
         Button clear;
         DropdownField renderQueue;
         IntegerField renderQueueValue;
-        Toggle instancing, doubleSidedGI, classic;
+        Toggle instancing, doubleSidedGI, lockAtUpload, classic;
         DropdownField languagePicker;
         MaterialProperty[] hostProperties;
         long signature;
@@ -336,6 +338,8 @@ namespace DocMe
                 renderQueue.SetEnabled(editable);
             if (instancing.enabledSelf != editable)
                 instancing.SetEnabled(editable);
+            if (lockAtUpload.enabledSelf != editable)
+                lockAtUpload.SetEnabled(editable);
             bool giEnabled = editable && !enlightenOn;
             if (doubleSidedGI.enabledSelf != giEnabled)
                 doubleSidedGI.SetEnabled(giEnabled);
@@ -533,6 +537,9 @@ namespace DocMe
                 controllers[name] = FindByName(properties, name);
             foreach (var row in rows)
                 SetChanged(row, IsChanged(row, Find(properties, row.item)));
+            var materials = LiveMaterials();
+            foreach (var row in rows)
+                UpdateKept(row, materials);
             foreach (var view in sections)
             {
                 UpdateSectionMark(view);
@@ -973,6 +980,13 @@ namespace DocMe
             var row = ShaderPropertyFields.Create(this, shader, item);
             row.mark = NewMark("changed-" + item.name);
             row.root.Add(row.mark);
+            if (ShaderLocker.Allows(shader) && row.type != ShaderPropertyType.Texture)
+            {
+                row.keptMark = NewMark("kept-" + item.name);
+                row.keptMark.tooltip = Ui("ui.kept", "Stays animatable when the upload locks this material");
+                row.keptMark.AddToClassList(KeptClass);
+                row.root.Add(row.keptMark);
+            }
             rows.Add(row);
             rowsByName[item.name] = row;
             rowsByRoot[row.root] = row;
@@ -1140,6 +1154,12 @@ namespace DocMe
             menu.AppendAction(Ui("ui.menu.copy", "Copy"), _ => CopyRow(row), When(TryReadCurrent(row, out _)));
             menu.AppendAction(Ui("ui.menu.paste", "Paste"), _ => PasteRow(row), When(writable && TryReadPaste(row, out _)));
             menu.AppendAction(Ui("ui.menu.reset", "Reset to default"), _ => ResetRow(row), When(writable));
+            if (row.keptMark == null)
+                return;
+            bool kept = LiveMaterials().All(m => IsKept(m, row));
+            menu.AppendSeparator();
+            menu.AppendAction(Ui("ui.menu.keep", "Keep animatable"), _ => KeepRow(row, !kept),
+                When(writable) | (kept ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.None));
         }
 
         void AddSectionItems(DropdownMenu menu, SectionView view)
@@ -1203,6 +1223,29 @@ namespace DocMe
         {
             if (Writable(row))
                 WriteAsOneStep(UiFormat("ui.undo.reset", "Reset {0}", row.item.displayName), new List<(ShaderPropertyRow, ShaderValue)> { (row, row.defaultValue) }, reset: true);
+        }
+
+        static IEnumerable<string> PropertiesOf(ShaderPropertyRow row) => row.item.textProperties ?? new[] { row.item.name };
+
+        static bool IsKept(Material material, ShaderPropertyRow row) => PropertiesOf(row).All(p => ShaderLocker.IsKept(material, p));
+
+        /// <summary>Keeps a setting adjustable when the upload locks the material, for a value no animation shows.</summary>
+        void KeepRow(ShaderPropertyRow row, bool keep)
+        {
+            if (!Writable(row))
+                return;
+            SetMaterialFlag(row.item.displayName, m =>
+            {
+                foreach (string property in PropertiesOf(row))
+                    ShaderLocker.SetKept(m, property, keep);
+            });
+            UpdateKept(row, LiveMaterials());
+        }
+
+        static void UpdateKept(ShaderPropertyRow row, Material[] materials)
+        {
+            if (row.keptMark != null)
+                SetShown(row.keptMark, materials.Any(m => IsKept(m, row)));
         }
 
         void CopySection(SectionView view)
@@ -1335,6 +1378,17 @@ namespace DocMe
             doubleSidedGI.RegisterValueChangedCallback(e => SetMaterialFlag(doubleSidedGI.label, m => m.doubleSidedGI = e.newValue));
             footer.Add(doubleSidedGI);
 
+            lockAtUpload = new MixedToggle(Ui("ui.lock", "Lock At Upload"))
+            {
+                name = LockName,
+                tooltip = Ui("ui.lock.tooltip", "The upload gets a lighter copy of this material, without the parts that are off. Animated settings keep working."),
+            };
+            lockAtUpload.AddToClassList(BaseField<bool>.alignedFieldUssClassName);
+            ShaderPropertyFields.GrowWithLabel(lockAtUpload);
+            lockAtUpload.RegisterValueChangedCallback(e => SetMaterialFlag(lockAtUpload.label, m => ShaderLocker.SetOn(m, e.newValue)));
+            lockAtUpload.style.display = ShaderLocker.Allows(shader) ? DisplayStyle.Flex : DisplayStyle.None;
+            footer.Add(lockAtUpload);
+
             classic = new Toggle(Ui("ui.classic", "Classic inspector"))
             {
                 name = ClassicName,
@@ -1399,6 +1453,10 @@ namespace DocMe
             doubleSidedGI.SetEnabled(!enlighten && editable);
             doubleSidedGI.SetValueWithoutNotify(!enlighten && first.doubleSidedGI);
             doubleSidedGI.showMixedValue = !enlighten && materials.Any(m => m.doubleSidedGI != first.doubleSidedGI);
+
+            bool locks = ShaderLocker.IsOn(first);
+            lockAtUpload.SetValueWithoutNotify(locks);
+            lockAtUpload.showMixedValue = materials.Any(m => ShaderLocker.IsOn(m) != locks);
 
             classic.SetValueWithoutNotify(ShaderUiServices.Classic);
         }

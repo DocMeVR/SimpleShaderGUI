@@ -169,6 +169,55 @@ Every text of the inspector goes through `Ui("ui.key", "English text")` or `UiFo
 literals: Update Language Files reads those calls from the code to fill `DocMeShaderUI.<language>.po`. Write whole
 sentences with `{0}` placeholders, never sentences glued together from parts.
 
+## Lock at upload
+
+A shader with many features carries the code of all of them, also of the ones a
+material has switched off. One tag in the SubShader lets avatars upload without
+that weight:
+
+```
+SubShader
+{
+    Tags { "RenderType"="Opaque" "DocMeLock"="True" }
+```
+
+At upload every material of a tagged shader gets a copy of the shader with its
+switches, choices and other whole numbers written in, so the compiler leaves out
+everything that is off. A shader without the tag always uploads as it is.
+
+- **Nothing to press and nothing to undo.** It happens on the copy of the avatar
+  that the VRChat SDK makes. Materials, animations and the scene don't change. It
+  needs the VRChat Avatars SDK and runs for PC uploads only.
+- **Animated settings keep working.** Every setting an animation of the avatar
+  moves is left alone, whether the animation is your own or comes from VRCFury,
+  Modular Avatar or AvatarDoc. The lock runs after those tools and after
+  d4rkAvatarOptimizer, so it sees what they made.
+- **Settings no animation in the avatar moves**, but something else will: right
+  click the setting and pick **Keep animatable**. A green bar on the right marks it.
+- **One material without the lock:** switch off **Lock At Upload** at the bottom
+  of its inspector.
+- **A copy that does not compile** is not used. The material uploads with its
+  normal shader and the Console says why.
+- **Upload time.** The first upload after you switch a feature on or off compiles
+  the new copy. For a big shader that takes a minute or more. Colors and sliders
+  in between stay normal settings, so changing them compiles nothing, and later
+  uploads reuse the copy. The copies are in `Assets/DocMe Generated/Locked Shaders`.
+  You can delete them at any time. One that no upload used for 30 days goes by itself.
+
+When you write a shader for it:
+
+- A setting is written in where it is declared in a line of its own, such as
+  `float _Amount;` or `float4 _Tint;`. In a constant buffer or behind a macro it
+  stays a setting.
+- Textures, their `_ST` values, settings used in render states (`Cull [_Cull]`),
+  `[PerRendererData]`, `[Gamma]` and names that start with `_VRChat` stay settings.
+- Keywords from `shader_feature` and `multi_compile_local` are fixed to what the
+  material has. `multi_compile` stays, because a world can set those.
+- `multi_compile_fwdbase` compiles everything twice, with and without `LIGHTPROBE_SH`. If your
+  code never asks for that keyword, `#pragma skip_variants LIGHTPROBE_SH` halves the first upload.
+- A shader that writes to one of its own settings does not compile when locked.
+- A material that an animation swaps in keeps its normal shader.
+
 ## How the inspector draws
 
 The material inspector is built with UI Toolkit. `SimpleShaderGUI` places its
@@ -214,7 +263,8 @@ own Material editor and under Poiyomi's alike, and every shader that names
   shaders that share property names. Reset uses the shader's defaults. Each action
   is one undo step named after it, and switches keywords as typing would. On a
   read only material only Copy and the fold items work. A text box keeps its own
-  Cut, Copy and Paste menu.
+  Cut, Copy and Paste menu. A shader with the `DocMeLock` tag adds **Keep
+  animatable** (see Lock at upload).
 - **Changed marks.** A small green bar in the left margin marks every property
   whose value differs from the shader's default, and every section header with
   such a property inside. A texture counts as changed when a texture is set, or
@@ -223,7 +273,7 @@ own Material editor and under Poiyomi's alike, and every shader that names
 - **Fold states carry over.** Sections and link boxes remember open or closed
   per user under the same keys as before.
 - **Classic inspector.** The switch at the bottom of the inspector, below Render
-  Queue, GPU Instancing and Double Sided Global Illumination, goes back to the
+  Queue, GPU Instancing, Double Sided Global Illumination and Lock At Upload, goes back to the
   older inspector for every DocMe shader material. The older inspector shows the
   same switch at its bottom to come back.
 - **Automatic fallback.** Where the new inspector cannot be placed (a tool window
@@ -266,6 +316,9 @@ the other way round works, since both assemblies are referenced automatically.
 - `Editor/SectionNameDrawer.cs`: section-name dropdown for config fields.
 - `Editor/BakeFallbackDecorator.cs`: the `[BakeFallback]` button and the picture it renders.
 - `Editor/VRCFallbackDecorator.cs`: the `[VRCFallback]` entries and tag, and its dropdown in the older inspector.
+- `Editor/Lock/LockBeforeUpload.cs`: starts the lock when the VRChat SDK builds an avatar.
+- `Editor/Lock/ShaderLocker.cs`: picks the materials and settings, writes the locked shaders and checks that they compile.
+- `Editor/Lock/ShaderLockSource.cs`: turns a shader and its includes into the locked text.
 
 ## License
 

@@ -43,6 +43,7 @@
 .docme-si-changed { position: absolute; width: 4px; border-left-width: 2px; border-color: var(--docme-si-accent); }
 .docme-si-row > .docme-si-changed { left: -4px; top: 2px; bottom: 2px; }
 .docme-si-section .docme-si-row > .docme-si-changed { left: -9px; }
+.docme-si-row > .docme-si-changed.docme-si-kept { left: auto; right: -4px; width: 4px; border-left-width: 0; border-right-width: 2px; }
 .docme-si-section > .docme-si-changed { left: -4px; top: 2px; height: 18px; }
 .docme-si-header-link { width: 14px; height: 14px; margin-left: 6px; flex-shrink: 0; }
 .docme-si-link-row { min-height: 20px; }

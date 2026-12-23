@@ -67,6 +67,9 @@ namespace DocMe
         public bool headerToggle;
 
         public VisualElement mark;
+
+        /// <summary>Shown while the setting stays adjustable in a locked material; null for a setting a lock never touches.</summary>
+        public VisualElement keptMark;
         public bool changed;
 
         /// <summary>In a section whose header switch is off: the IMGUI parts ignore the content's opacity, so they draw at half strength themselves.</summary>

@@ -37,7 +37,7 @@ namespace DocMe
         int cachedStamp = -1;
         ShaderTexts texts;
         readonly Dictionary<string, string> linkTexts = new Dictionary<string, string>();
-        GUIContent languageLabel, reviewNote, classicToggle;
+        GUIContent languageLabel, reviewNote, lockToggle, classicToggle;
         GUIContent[] languageNames;
         string searchTip, linksTitle;
 
@@ -82,6 +82,8 @@ namespace DocMe
             languageLabel = new GUIContent("Language", texts.Ui("ui.language.tooltip", "The language of this inspector. Modular Avatar and other tools that use NDMF share this choice."));
             reviewNote = texts.Reviewed ? null : new GUIContent(texts.Ui("ui.language.review", "This translation has not been checked by a native speaker yet."));
             searchTip = texts.Ui("ui.classic.search", "Search properties. Prefix with s: to search sections.");
+            lockToggle = new GUIContent(texts.Ui("ui.lock", "Lock At Upload"),
+                texts.Ui("ui.lock.tooltip", "The upload gets a lighter copy of this material, without the parts that are off. Animated settings keep working."));
             classicToggle = new GUIContent(texts.Ui("ui.classic", "Classic inspector"),
                 texts.Ui("ui.classic.back", "Draws every DocMe shader material with this older inspector. Turn it off to use the newer one."));
         }
@@ -214,7 +216,7 @@ namespace DocMe
                 foreach (var box in bottomBoxes)
                     DrawLinkBox(layout, box);
 
-            DrawFooter(editor, classicToggle);
+            DrawFooter(editor, lockToggle, classicToggle);
         }
 
         public override void OnClosed(Material material)
@@ -596,12 +598,28 @@ namespace DocMe
             return open;
         }
 
-        static void DrawFooter(MaterialEditor editor, GUIContent classicToggle)
+        static void DrawFooter(MaterialEditor editor, GUIContent lockToggle, GUIContent classicToggle)
         {
             EditorGUILayout.Space();
             editor.RenderQueueField();
             editor.EnableInstancingField();
             editor.DoubleSidedGIField();
+
+            var materials = editor.targets.OfType<Material>().ToArray();
+            if (materials.Length > 0 && materials.All(m => ShaderLocker.Allows(m.shader)))
+            {
+                bool locks = ShaderLocker.IsOn(materials[0]);
+                EditorGUI.showMixedValue = materials.Any(m => ShaderLocker.IsOn(m) != locks);
+                EditorGUI.BeginChangeCheck();
+                locks = EditorGUILayout.Toggle(lockToggle, locks);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    editor.RegisterPropertyChangeUndo(lockToggle.text);
+                    foreach (var material in materials)
+                        ShaderLocker.SetOn(material, locks);
+                }
+                EditorGUI.showMixedValue = false;
+            }
 
             if (ShaderUiServices.Classic)
             {

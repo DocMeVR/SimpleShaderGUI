@@ -120,6 +120,26 @@ msgstr "両面 GI"
 msgid "ui.gi.tooltip"
 msgstr "ベイクしたライティングで、メッシュの表と裏の両方を照らされる面として扱います。"
 
+#. en: Lock At Upload
+msgid "ui.lock"
+msgstr "アップロード時にロック"
+
+#. en: The upload gets a lighter copy of this material, without the parts that are off. Animated settings keep working.
+msgid "ui.lock.tooltip"
+msgstr "アップロードには、オフの機能を取り除いた軽いコピーが使われます。アニメーションで動かす設定はそのまま動きます。"
+
+#. en: Locking {0}. The first time takes a while.
+msgid "ui.lock.progress"
+msgstr "{0} をロックしています。初回は時間がかかります。"
+
+#. en: Keep animatable
+msgid "ui.menu.keep"
+msgstr "アニメーション用に残す"
+
+#. en: Stays animatable when the upload locks this material
+msgid "ui.kept"
+msgstr "アップロード時にロックしても、この設定はアニメーションで動かせます"
+
 #. en: Classic inspector
 msgid "ui.classic"
 msgstr "旧インスペクター"
