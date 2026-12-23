@@ -21,6 +21,9 @@ namespace DocMe
         public Texture texture;
         public Vector4 scaleOffset;
 
+        /// <summary>The whole text of a [TextInput] property; null for every other value.</summary>
+        public string text;
+
         public static ShaderValue Read(MaterialProperty property)
         {
             var value = new ShaderValue { type = TypeOf(property.type) };
@@ -93,6 +96,8 @@ namespace DocMe
 
         public bool Matches(ShaderValue other, bool withScaleOffset)
         {
+            if (text != null || other.text != null)
+                return text == other.text;
             switch (type)
             {
                 case ShaderPropertyType.Float:
@@ -116,6 +121,8 @@ namespace DocMe
 
         public string Text()
         {
+            if (text != null)
+                return text;
             switch (type)
             {
                 case ShaderPropertyType.Float:
@@ -223,6 +230,8 @@ namespace DocMe
     /// <summary>The text Copy puts on the clipboard: readable JSON with the shader's name and each property's name, type and value.</summary>
     internal static class ShaderClipboard
     {
+        const string TextType = "Text";
+
         public static string Write(string shaderName, IEnumerable<(string name, ShaderValue value)> entries)
         {
             var text = new StringBuilder();
@@ -233,7 +242,7 @@ namespace DocMe
                 text.Append(first ? "\n" : ",\n");
                 first = false;
                 text.Append("        { \"name\": ").Append(Quote(name))
-                    .Append(", \"type\": ").Append(Quote(value.type.ToString()))
+                    .Append(", \"type\": ").Append(Quote(value.text != null ? TextType : value.type.ToString()))
                     .Append(", \"value\": ").Append(Quote(value.Text()));
                 if (value.type == ShaderPropertyType.Texture)
                     text.Append(", \"scaleOffset\": ").Append(Quote(ShaderValue.VectorText(value.scaleOffset)));
@@ -264,6 +273,11 @@ namespace DocMe
         public static bool TryRead(ShaderClipboardEntry entry, out ShaderValue value)
         {
             value = default;
+            if (entry != null && !string.IsNullOrEmpty(entry.name) && entry.type == TextType)
+            {
+                value = new ShaderValue { type = ShaderPropertyType.Vector, text = entry.value ?? "" };
+                return true;
+            }
             if (entry == null || string.IsNullOrEmpty(entry.name) || !Enum.TryParse(entry.type, out ShaderPropertyType type))
                 return false;
             return ShaderValue.TryParse(type, entry.value, entry.scaleOffset, out value);

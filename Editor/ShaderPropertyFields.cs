@@ -54,6 +54,12 @@ namespace DocMe
         public Func<ShaderValue, bool> accepts;
         public ShaderValue defaultValue;
 
+        public bool IsMixed(MaterialProperty property)
+            => item.textProperties != null ? ShaderPackedText.Mixed(property, item.textProperties) : property.hasMixedValue;
+
+        public ShaderValue Read(MaterialProperty property)
+            => item.textProperties != null ? ShaderPackedText.Read(property, item.textProperties) : ShaderValue.Read(property);
+
         /// <summary>A texture with Tiling and Offset rows; without them the scale and offset are not compared or pasted.</summary>
         public bool scaleOffset;
 
@@ -114,6 +120,7 @@ namespace DocMe
         public const string KindKeywordEnum = "keyword-enum";
         public const string KindColor = "color";
         public const string KindVector = "vector";
+        public const string KindText = "text";
         public const string KindTexture = "texture";
 
         internal enum ToggleKeyword { None, On, Off }
@@ -155,7 +162,7 @@ namespace DocMe
         {
             var row = CreateField(host, shader, item);
             row.type = shader.GetPropertyType(item.index);
-            row.defaultValue = ShaderValue.DefaultOf(shader, item.index);
+            row.defaultValue = item.textProperties != null ? ShaderPackedText.DefaultOf(shader, item.textProperties) : ShaderValue.DefaultOf(shader, item.index);
             row.assign ??= PlainAssign(row, shader);
             if (row.decorationPull != null)
             {
@@ -334,7 +341,8 @@ namespace DocMe
                     BuildColor(host, row, (flags & ShaderPropertyFlags.HDR) != 0);
                     break;
                 case ShaderPropertyType.Vector:
-                    BuildVector(host, row);
+                    if (item.textProperties != null) BuildText(host, row);
+                    else BuildVector(host, row);
                     break;
                 case ShaderPropertyType.Texture:
                     BuildTexture(host, shader, row, flags);
@@ -818,6 +826,24 @@ namespace DocMe
             };
         }
 
+        static void BuildText(IShaderFieldHost host, ShaderPropertyRow row)
+        {
+            var field = Prepare(row, new MixedTextField(row.item.displayName), KindText);
+            string name = row.item.name;
+            var names = row.item.textProperties;
+            field.RegisterValueChangedCallback(e =>
+            {
+                if (e.target == field)
+                    host.Write(name, p => ShaderPackedText.Write(p, names, e.newValue), field);
+            });
+            row.pull = p =>
+            {
+                field.SetValueWithoutNotify(row.Read(p).text);
+                field.showMixedValue = row.IsMixed(p);
+            };
+            row.assign = (p, v) => ShaderPackedText.Write(p, names, v.text);
+        }
+
         static void BuildTexture(IShaderFieldHost host, Shader shader, ShaderPropertyRow row, ShaderPropertyFlags flags)
         {
             string name = row.item.name;
@@ -1256,6 +1282,12 @@ namespace DocMe
     {
         public MixedIntegerField(string label = null) : base(label) { }
         public override int value { get => base.value; set { if (!MixedCommit.Handle(this, value)) base.value = value; } }
+    }
+
+    internal sealed class MixedTextField : TextField
+    {
+        public MixedTextField(string label = null) : base(label) { }
+        public override string value { get => base.value; set { if (!MixedCommit.Handle(this, value)) base.value = value; } }
     }
 
     internal sealed class MixedSlider : Slider

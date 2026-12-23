@@ -15,6 +15,7 @@ namespace DocMe
     //   [ShowIf(_Prop)] / [ShowIf(_Prop, value)]         show only while _Prop is not 0, or equals value
     //   [SectionToggle]                                  first property of a section as a checkbox in its header
     //   [NoAlpha]                                        colour field without alpha, for a colour whose alpha the shader ignores
+    //   [TextInput(_Prop2, _Prop3)]                      text field on a Vector; the text is packed into it and the named hidden Vectors
     //   [VRCFallback]                                    VRChat Fallback dropdown above the property (the material's VRCFallback tag)
     //
     // Banner, banner buttons, link sections and section header links live in the
@@ -459,7 +460,20 @@ namespace DocMe
             if (!string.IsNullOrEmpty(item.help))
                 EditorGUILayout.HelpBox(item.help, MessageType.Info);
 
-            editor.ShaderProperty(prop, new GUIContent(item.displayName, item.tooltip));
+            if (item.textProperties != null)
+                DrawText(prop, item);
+            else
+                editor.ShaderProperty(prop, new GUIContent(item.displayName, item.tooltip));
+        }
+
+        static void DrawText(MaterialProperty prop, ShaderLayout.Item item)
+        {
+            EditorGUI.showMixedValue = ShaderPackedText.Mixed(prop, item.textProperties);
+            EditorGUI.BeginChangeCheck();
+            string typed = EditorGUILayout.TextField(new GUIContent(item.displayName, item.tooltip), ShaderPackedText.Read(prop, item.textProperties).text);
+            if (EditorGUI.EndChangeCheck())
+                ShaderPackedText.Write(prop, item.textProperties, typed);
+            EditorGUI.showMixedValue = false;
         }
 
         static string DrawSearchField(string search, string tip)

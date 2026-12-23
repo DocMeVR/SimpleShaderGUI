@@ -42,6 +42,9 @@ namespace DocMe
             /// <summary>Set by [NoAlpha]: the colour field shows no alpha, for colours whose alpha the shader never reads.</summary>
             public bool noAlpha;
 
+            /// <summary>Set by [TextInput]: the Vector properties that hold the packed text, this one first. Null for every other property.</summary>
+            public string[] textProperties;
+
             public string OptionTitle(string english)
                 => optionTitles != null && english != null && optionTitles.TryGetValue(english, out var title) ? title : english;
         }
@@ -111,6 +114,7 @@ namespace DocMe
             ["Tip"]      = (a, c) => { if (c.current != null && a.Length > 0) c.current.tooltip = a[0]; },
             ["Help"]     = (a, c) => { if (c.current != null && a.Length > 0) c.current.help = a[0]; },
             ["NoAlpha"]  = (a, c) => { if (c.current != null) c.current.noAlpha = true; },
+            ["TextInput"] = ReadTextInput,
             ["Config"]   = (a, c) => { if (a.Length > 0) c.layout.ConfigName = a[0]; },
             ["ShowIf"]   = ReadShowIf,
             ["SectionToggle"] = ReadSectionToggle,
@@ -208,6 +212,24 @@ namespace DocMe
             else
                 return;
             c.layout.conditions.Add((condition, c.name));
+        }
+
+        static void ReadTextInput(string[] a, BuildContext c)
+        {
+            if (c.current == null)
+                return;
+            var names = new List<string> { c.name };
+            names.AddRange(a);
+            foreach (var name in names)
+            {
+                int index = c.shader.FindPropertyIndex(name);
+                if (index >= 0 && c.shader.GetPropertyType(index) == ShaderPropertyType.Vector)
+                    continue;
+                string text = "TextInput(" + string.Join(", ", a) + ")";
+                Report(c.layout, c.shader, c.name, text, "[" + text + "] on " + c.name + " needs " + name + " to be a Vector property, so it is ignored.");
+                return;
+            }
+            c.current.textProperties = names.ToArray();
         }
 
         static void ReadSectionToggle(string[] a, BuildContext c)

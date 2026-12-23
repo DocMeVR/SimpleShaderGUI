@@ -566,7 +566,7 @@ namespace DocMe
         {
             if (property == null || row.alwaysReadOnly)
                 return false;
-            if (property.hasMixedValue)
+            if (row.IsMixed(property))
                 return true;
             if (row.type == ShaderPropertyType.Texture && row.scaleOffset)
             {
@@ -574,7 +574,7 @@ namespace DocMe
                 if (scale || offset)
                     return true;
             }
-            return !ShaderValue.Read(property).Matches(row.defaultValue, row.scaleOffset);
+            return !row.Read(property).Matches(row.defaultValue, row.scaleOffset);
         }
 
         static void UpdateSectionMark(SectionView view)
@@ -1161,7 +1161,7 @@ namespace DocMe
             if (targets.Length == 0)
                 return false;
             var property = MaterialEditor.GetMaterialProperty(targets, row.item.name);
-            if (property == null || property.hasMixedValue)
+            if (property == null || row.IsMixed(property))
                 return false;
             if (row.type == ShaderPropertyType.Texture)
             {
@@ -1169,7 +1169,7 @@ namespace DocMe
                 if (scale || offset)
                     return false;
             }
-            value = ShaderValue.Read(property);
+            value = row.Read(property);
             return true;
         }
 
@@ -1185,7 +1185,7 @@ namespace DocMe
         }
 
         static bool Fits(ShaderPropertyRow row, ShaderValue value)
-            => ShaderValue.SameKind(value.type, row.type) && (row.accepts == null || row.accepts(value));
+            => ShaderValue.SameKind(value.type, row.type) && (value.text != null) == (row.item.textProperties != null) && (row.accepts == null || row.accepts(value));
 
         void CopyRow(ShaderPropertyRow row)
         {

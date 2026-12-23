@@ -47,7 +47,21 @@ don't compile. Both use the same asset ids, so the shaders keep working with the
 | `[ShowIf(_Prop)]` / `[ShowIf(_Prop, value)]` | Shows the property only while `_Prop` is not 0, or only while `_Prop` equals `value`. `_Prop` is a Float, Range or Int property, such as a Toggle, ToggleUI or Enum. On the property that carries `[Foldable]`, it shows or hides the whole section, header included |
 | `[SectionToggle]` | On the first property of a section, when it is a `[Toggle]`, `[ToggleOff]`, `[ToggleUI]` or plain Float: draws it as a checkbox in the section header, left of the title, with the property's `[Tip]` as its tooltip. Clicking it never opens or closes the section. While it is off, the section's rows are dimmed but stay editable. A `[Help]`, `[Space]` or `[Header]` on that property is not drawn |
 | `[NoAlpha]` | On a Color property: its colour field shows no alpha, for a colour whose alpha the shader does not read. Unity knows no drawer by that name, so it prints nothing. The older inspector draws Unity's own colour field and keeps the alpha |
+| `[TextInput(_Prop2, _Prop3)]` | On a Vector property: a text field. The text is packed into this property and the Vector properties named in the brackets, which should be `[HideInInspector]`. See below |
 | `[VRCFallback]` | On the texture VRChat's fallback shows (`_MainTex`): a **VRChat Fallback** dropdown above it, which picks how players who block custom shaders see the material. See below |
+
+`[TextInput]` lets a shader draw text the user types, without a texture:
+
+```
+[TextInput(_Text1, _Text2)] _Text0 ("Text", Vector) = (0, 0, 0, 0)
+[HideInInspector] _Text1 ("Text", Vector) = (0, 0, 0, 0)
+[HideInInspector] _Text2 ("Text", Vector) = (0, 0, 0, 0)
+```
+
+One Vector holds 9 characters, two hold 21 and three hold 33. Letters are stored as capitals; digits, spaces, a heart
+and the marks of ASCII 32 to 95 work too, and everything else is left out. For the shader every character is a number
+from 0 to 63 (its ASCII code minus 32, a heart is 62). Three of them share one component, `c0 + 64 * c1 + 4096 * c2`,
+and the last component of the last Vector is the length. The font is up to the shader.
 
 `[VRCFallback]` sets the material's own `VRCFallback` tag, which VRChat reads before the shader's tag. Put it on
 `_MainTex`, the texture VRChat's fallback shows, for example together with the bake button:
