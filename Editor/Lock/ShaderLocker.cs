@@ -32,6 +32,7 @@ namespace DocMe
         public const string AnimatedSuffix = "Animated";
         const string NamePrefix = "Hidden/DocMe Locked/";
         const string MaterialPrefix = "Upload ";
+        const string UncheckedPrefix = "Unchecked ";
         const int KeepDays = 30;
 
         /// <summary>Where the locked shaders are kept between uploads. Tests use a folder of their own.</summary>
@@ -40,7 +41,7 @@ namespace DocMe
         /// <summary>The file with the material copies of the upload that is running.</summary>
         static string container;
 
-        /// <summary>Texts whose locked shader did not compile. Only a restart or a changed text tries them again.</summary>
+        /// <summary>Texts whose locked shader has an error. Only a restart or a changed text tries them again.</summary>
         static readonly Dictionary<string, string> failed = new Dictionary<string, string>();
 
         /// <summary>Whether the shader's author allows locking.</summary>
@@ -230,28 +231,38 @@ namespace DocMe
             }
 
             string title = FileName(material.shader.name);
+            text = text.Replace("\"" + placeholder + "\"", "\"" + NamePrefix + title + "/" + hash + "\"");
             string file = Folder + "/" + title + " " + hash + ".shader";
             string full = FileUtil.GetPhysicalPath(file);
-            bool known = File.Exists(full);
-            if (!known)
+            if (File.Exists(full))
             {
-                compiling();
-                Directory.CreateDirectory(FileUtil.GetPhysicalPath(Folder));
-                File.WriteAllText(full, text.Replace("\"" + placeholder + "\"", "\"" + NamePrefix + title + "/" + hash + "\""), new UTF8Encoding(false));
-                AssetDatabase.ImportAsset(file, ImportAssetOptions.ForceSynchronousImport);
+                var known = File.ReadAllText(full) == text ? AssetDatabase.LoadAssetAtPath<Shader>(file) : null;
+                if (known != null)
+                {
+                    // The date says when an upload last used the file; the text and so the import stay the same.
+                    File.SetLastWriteTimeUtc(full, DateTime.UtcNow);
+                    return known;
+                }
+                // Unity only deletes files it has seen.
+                if (!AssetDatabase.DeleteAsset(file))
+                    File.Delete(full);
             }
-            else
-            {
-                // The date says when an upload last used the file; the text and so the import stay the same.
-                File.SetLastWriteTimeUtc(full, DateTime.UtcNow);
-            }
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>(file);
-            string error = known && shader != null ? null : Check(shader, material);
-            if (error == null)
-                return shader;
 
-            AssetDatabase.DeleteAsset(file);
-            failed[hash] = error;
+            compiling();
+            Directory.CreateDirectory(FileUtil.GetPhysicalPath(Folder));
+            // The file gets its name only once it compiles, so a Unity that closes in between leaves nothing the next upload trusts.
+            string draft = Folder + "/" + UncheckedPrefix + title + " " + hash + ".shader";
+            File.WriteAllText(FileUtil.GetPhysicalPath(draft), text, new UTF8Encoding(false));
+            AssetDatabase.ImportAsset(draft, ImportAssetOptions.ForceSynchronousImport);
+            string error = Check(AssetDatabase.LoadAssetAtPath<Shader>(draft), material, out bool lasting);
+            if (error == null)
+                error = AssetDatabase.MoveAsset(draft, file);
+            if (string.IsNullOrEmpty(error))
+                return AssetDatabase.LoadAssetAtPath<Shader>(file);
+
+            AssetDatabase.DeleteAsset(draft);
+            if (lasting)
+                failed[hash] = error;
             report.problems.Add(material.name + " keeps its normal shader: " + error);
             return null;
         }
@@ -259,15 +270,17 @@ namespace DocMe
         /// <summary>
         /// Compiles the fullest variant of each pass with these keywords and gives the first error, or null. Importing a
         /// shader compiles nothing, and an error found by the upload itself would be a pink material in VRChat. Unity keeps
-        /// the result, so the upload does not compile this variant again.
+        /// the result, so the upload does not compile this variant again. <paramref name="lasting"/> tells an error in the
+        /// shader's text, which names a line, from a compiler that stopped or ran out of memory and may work the next time.
         /// </summary>
-        internal static string Check(Shader shader, Material keywords)
+        static string Check(Shader shader, Material keywords, out bool lasting)
         {
+            lasting = false;
             if (shader == null)
                 return "the locked shader could not be imported";
             var data = ShaderUtil.GetShaderData(shader);
             int index = data.ActiveSubshaderIndex;
-            string first = FirstError(ShaderUtil.GetShaderMessages(shader));
+            string first = FirstError(ShaderUtil.GetShaderMessages(shader), ref lasting);
             if (first != null || index < 0 || index >= data.SubshaderCount)
                 return first ?? "the locked shader has no usable SubShader";
             var on = new HashSet<string>(keywords.shaderKeywords);
@@ -283,7 +296,7 @@ namespace DocMe
                         continue;
                     var result = pass.CompileVariant(stage, set, ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64);
                     if (!result.Success)
-                        return FirstError(result.Messages) ?? "the locked shader does not compile";
+                        return FirstError(result.Messages, ref lasting) ?? "the locked shader does not compile";
                 }
             }
             return null;
@@ -303,11 +316,15 @@ namespace DocMe
             }
         }
 
-        static string FirstError(IEnumerable<ShaderMessage> messages)
+        static string FirstError(IEnumerable<ShaderMessage> messages, ref bool lasting)
         {
             foreach (var m in messages ?? Enumerable.Empty<ShaderMessage>())
-                if (m.severity == ShaderCompilerMessageSeverity.Error)
-                    return m.message + " (line " + m.line + ")";
+            {
+                if (m.severity != ShaderCompilerMessageSeverity.Error)
+                    continue;
+                lasting = m.line > 0;
+                return m.message + " (line " + m.line + ")";
+            }
             return null;
         }
 
@@ -318,6 +335,9 @@ namespace DocMe
         internal static Material CopyWith(Material source, Shader shader)
         {
             var copy = new Material(source) { name = source.name };
+            // A variant takes its shader back from its parent as soon as it is drawn. Without a parent it keeps every value it had.
+            if (copy.isVariant)
+                copy.parent = null;
             using (var stored = new SerializedObject(copy))
             {
                 stored.FindProperty("m_Shader").objectReferenceValue = shader;
@@ -335,7 +355,7 @@ namespace DocMe
             container = null;
         }
 
-        /// <summary>Deletes locked shaders no upload used for a month, and material copies an upload that broke off left behind.</summary>
+        /// <summary>Deletes locked shaders no upload used for a month, and what an upload that broke off left behind.</summary>
         static void Clean()
         {
             string folder = FileUtil.GetPhysicalPath(Folder);
@@ -346,7 +366,8 @@ namespace DocMe
             {
                 string name = Path.GetFileName(file);
                 double days = (DateTime.UtcNow - File.GetLastWriteTimeUtc(file)).TotalDays;
-                if (name.StartsWith(MaterialPrefix, StringComparison.Ordinal) && name.EndsWith(".mat", StringComparison.Ordinal) && days > 1
+                if (name.StartsWith(UncheckedPrefix, StringComparison.Ordinal) && name.EndsWith(".shader", StringComparison.Ordinal)
+                    || name.StartsWith(MaterialPrefix, StringComparison.Ordinal) && name.EndsWith(".mat", StringComparison.Ordinal) && days > 1
                     || name.EndsWith(".shader", StringComparison.Ordinal) && days > KeepDays)
                     old.Add(Folder + "/" + name);
             }
