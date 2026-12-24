@@ -12,6 +12,22 @@ msgstr "フォールバック画像を作成"
 msgid "ui.bake.tooltip"
 msgstr "シェーダーを非表示にしているプレイヤーに見える画像を、本物のシェーダーと同じ大きさで作ります。"
 
+#. en: Copy From Face
+msgid "ui.face"
+msgstr "顔からコピー"
+
+#. en: Takes the light and shadow settings from a lilToon or Poiyomi material on your avatar, so the eye gets as bright and dark as the skin around it.
+msgid "ui.face.tooltip"
+msgstr "アバターのlilToonやPoiyomiのマテリアルから、光と影の設定をコピーします。目の明るさがまわりの肌とそろいます。"
+
+#. en: No lilToon or Poiyomi avatar in the scene
+msgid "ui.face.none"
+msgstr "シーンにlilToonやPoiyomiのアバターがありません"
+
+#. en: Locking {0}. The first time takes a while.
+msgid "ui.lock.progress"
+msgstr "{0} をロックしています。初回は時間がかかります。"
+
 #. en: The language of this inspector. Modular Avatar and other tools that use NDMF share this choice.
 msgid "ui.language.tooltip"
 msgstr "このインスペクターの表示言語です。Modular Avatar など NDMF を使うツールと同じ設定を共有します。"
@@ -32,6 +48,10 @@ msgstr "設定を検索（s: でセクション）"
 msgid "ui.search.clear"
 msgstr "検索をクリアします。"
 
+#. en: Stays animatable when the upload locks this material
+msgid "ui.kept"
+msgstr "アップロード時にロックしても、この設定はアニメーションで動かせます"
+
 #. en: Changed from the shader's default
 msgid "ui.changed"
 msgstr "シェーダーの初期値から変更されています"
@@ -51,6 +71,10 @@ msgstr "貼り付け"
 #. en: Reset to default
 msgid "ui.menu.reset"
 msgstr "初期値に戻す"
+
+#. en: Keep animatable
+msgid "ui.menu.keep"
+msgstr "アニメーション用に残す"
 
 #. en: Copy section
 msgid "ui.menu.copySection"
@@ -127,18 +151,6 @@ msgstr "アップロード時にロック"
 #. en: The upload gets a lighter copy of this material, without the parts that are off. Animated settings keep working.
 msgid "ui.lock.tooltip"
 msgstr "アップロードには、オフの機能を取り除いた軽いコピーが使われます。アニメーションで動かす設定はそのまま動きます。"
-
-#. en: Locking {0}. The first time takes a while.
-msgid "ui.lock.progress"
-msgstr "{0} をロックしています。初回は時間がかかります。"
-
-#. en: Keep animatable
-msgid "ui.menu.keep"
-msgstr "アニメーション用に残す"
-
-#. en: Stays animatable when the upload locks this material
-msgid "ui.kept"
-msgstr "アップロード時にロックしても、この設定はアニメーションで動かせます"
 
 #. en: Classic inspector
 msgid "ui.classic"

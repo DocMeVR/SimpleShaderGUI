@@ -239,6 +239,10 @@ own Material editor and under Poiyomi's alike, and every shader that names
   float `_DocMeBaking` is 1: a shader that supports baking freezes its animations then
   and draws a soft outline. Only shaders that carry the attribute show the button.
   `[VRCFallback]` on the same property picks the fallback per material instead of per shader.
+- **Light like the face.** `[CopyFaceLight]` on a property adds a **Copy From Face** button. Its menu lists the
+  avatar's lilToon and Poiyomi materials, the face first, and writes the chosen one's light settings into the
+  shader's `_FL_` properties: brightness limits, monochrome, as unlit and the shadow. `_FL_On` is switched on with
+  them. Only shaders that carry the attribute show the button.
 - **Undo and multi select** behave as in Unity's inspector: every change goes
   through the same material properties Unity hands to the inspector. Selecting
   several materials shows differing values as mixed, and a change writes all of them.
@@ -315,6 +319,7 @@ the other way round works, since both assemblies are referenced automatically.
 - `Editor/SimpleShaderConfigEditor.cs`: config Inspector with wiring helpers.
 - `Editor/SectionNameDrawer.cs`: section-name dropdown for config fields.
 - `Editor/BakeFallbackDecorator.cs`: the `[BakeFallback]` button and the picture it renders.
+- `Editor/CopyFaceLightDecorator.cs`: the `[CopyFaceLight]` button, how it finds the face and which settings it reads.
 - `Editor/VRCFallbackDecorator.cs`: the `[VRCFallback]` entries and tag, and its dropdown in the older inspector.
 - `Editor/Lock/LockBeforeUpload.cs`: starts the lock when the VRChat SDK builds an avatar.
 - `Editor/Lock/ShaderLocker.cs`: picks the materials and settings, writes the locked shaders and checks that they compile.
