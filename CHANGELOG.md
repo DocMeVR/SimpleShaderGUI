@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.6.0](https://github.com/DocMeVR/SimpleShaderGUI/compare/1.5.0...1.6.0) (2026-12-24)
+
+
+### Features
+
+* copy a face's light settings into a shader with [CopyFaceLight] ([9611831](https://github.com/DocMeVR/SimpleShaderGUI/commit/96118311a581c0d633e6f393c95edc7cf3be65c8))
+
+
+### Bug Fixes
+
+* keep material variants locked and retry an interrupted lock ([2b19285](https://github.com/DocMeVR/SimpleShaderGUI/commit/2b19285d1fc1221e8044072ae6870a6b98e1e265))
+* lock shaders that use a cast or a #define in a [branch] condition ([87dff7b](https://github.com/DocMeVR/SimpleShaderGUI/commit/87dff7bc50200033d381153e0f355ee90013df7b))
+
+
+### Performance Improvements
+
+* open materials with many sections faster ([aa74bdd](https://github.com/DocMeVR/SimpleShaderGUI/commit/aa74bdde991172c8cf8dd234f78056a8f47c6c50))
+
 ## [1.5.0](https://github.com/DocMeVR/SimpleShaderGUI/compare/1.4.0...1.5.0) (2026-12-23)
 
 
