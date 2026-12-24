@@ -62,6 +62,9 @@ namespace DocMe
         static readonly Regex Program = new Regex(@"\b(?:CGPROGRAM|CGINCLUDE|HLSLPROGRAM|HLSLINCLUDE)\b(?<code>.*?)\b(?:ENDCG|ENDHLSL)\b", RegexOptions.Singleline | RegexOptions.CultureInvariant);
         static readonly Regex Token = new Regex(@"[{}]|\b(?:CBUFFER_START|CBUFFER_END|UNITY_INSTANCING_BUFFER_START|UNITY_INSTANCING_BUFFER_END)\b|(?<![\w.])(?<uniform>uniform\s+)?(?<type>float|half|fixed|int|uint|min16float|min10float|min16int|min12int|min16uint)(?<size>[1-4])?\s+(?<names>[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*;", RegexOptions.CultureInvariant);
         static readonly Regex BranchHint = new Regex(@"\[\s*(?:branch|flatten)\s*\](?=\s*if\s*(?<open>\())", RegexOptions.CultureInvariant);
+        static readonly Regex Macro = new Regex(@"^[ \t]*#[ \t]*define[ \t]+(?<name>[A-Za-z_]\w*)(?:[ \t]+(?<body>[^\n\\]*))?$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        static readonly Regex Constant = new Regex(@"\bstatic\s+const\s+\w+\s+(?<name>[A-Za-z_]\w*)\s*=", RegexOptions.CultureInvariant);
+        static readonly Regex TypeOrFunction = new Regex(@"^(?:(?:float|half|fixed|int|uint|bool)[1-4]?|true|false|abs|all|any|ceil|floor|frac|lerp|max|min|round|saturate|sign|step)$", RegexOptions.CultureInvariant);
         static readonly Regex Word = new Regex(@"(?<![\w.])[A-Za-z_]\w*", RegexOptions.CultureInvariant);
         static readonly Regex ShaderName = new Regex(@"\bShader\s*(?<name>""[^""\n]*"")", RegexOptions.CultureInvariant);
         static readonly Regex CustomEditor = new Regex(@"\bCustomEditor(?:ForRenderPipeline)?\s*""[^""\n]*""(?:\s*""[^""\n]*"")?", RegexOptions.CultureInvariant);
@@ -166,8 +169,11 @@ namespace DocMe
             }
             // The compiler hands the hint of an if it can already decide to the last if inside, and stops with X3524 when
             // that one has a hint of its own.
+            var fixedWords = new HashSet<string>(locked);
+            fixedWords.UnionWith(Constant.Matches(code).Cast<Match>().Select(m => m.Groups["name"].Value));
+            var macros = Macro.Matches(masked).Cast<Match>().ToLookup(m => m.Groups["name"].Value, m => m.Groups["body"].Value);
             foreach (Match hint in BranchHint.Matches(code))
-                if (IsFixed(code, hint.Groups["open"].Index, locked))
+                if (IsFixed(code, hint.Groups["open"].Index, fixedWords, macros))
                     edits.Add(new Edit(hint.Index, hint.Length, ""));
             written?.UnionWith(locked);
             return Apply(text, edits);
@@ -188,8 +194,8 @@ namespace DocMe
             edits.Add(new Edit(line.Index, line.Length, keep == null ? "" : "#pragma multi_compile" + line.Groups["scope"].Value + " " + keep));
         }
 
-        /// <summary>Whether the condition in these parentheses only asks for settings that are numbers now.</summary>
-        static bool IsFixed(string code, int open, ICollection<string> locked)
+        /// <summary>Whether the condition in these parentheses only asks for settings that are numbers now, and for other constants.</summary>
+        static bool IsFixed(string code, int open, ICollection<string> known, ILookup<string, string> macros)
         {
             int depth = 0, end = open;
             for (; end < code.Length; end++)
@@ -199,9 +205,12 @@ namespace DocMe
                 else if (code[end] == ')' && --depth == 0)
                     break;
             }
-            var words = Word.Matches(code.Substring(open, end - open)).Cast<Match>().Select(m => m.Value).ToList();
-            return words.Count > 0 && words.All(locked.Contains);
+            return AllFixed(code.Substring(open, end - open), known, macros, 0);
         }
+
+        static bool AllFixed(string text, ICollection<string> known, ILookup<string, string> macros, int depth)
+            => depth < 8 && Word.Matches(text).Cast<Match>().Select(m => m.Value).All(word => known.Contains(word) || TypeOrFunction.IsMatch(word)
+                || macros.Contains(word) && macros[word].All(body => AllFixed(body, known, macros, depth + 1)));
 
         /// <summary>A word right before the type (static, const, a macro) means this is not a plain setting.</summary>
         static bool FollowsWord(string code, int index, int start)
