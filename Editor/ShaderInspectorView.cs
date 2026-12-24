@@ -77,6 +77,9 @@ namespace DocMe
             public VisualElement afterBoxes;
             public VisualElement mark;
             public ShaderPropertyRow toggleRow;
+
+            /// <summary>The rows have their fields. A section that was never opened has none, so a material with many sections opens fast.</summary>
+            public bool built;
             public readonly List<ShaderPropertyRow> rows = new List<ShaderPropertyRow>();
 
             /// <summary>Every property of the section: the header switch, then the rows.</summary>
@@ -330,6 +333,8 @@ namespace DocMe
             bool variants = materials.Any(m => m.isVariant);
             foreach (var row in rows)
             {
+                if (row.root == null)
+                    continue;
                 bool enabled = editable && !row.alwaysReadOnly && !(variants && LockedByAncestor(materials, row.item.name));
                 if (row.root.enabledSelf != enabled)
                     row.root.SetEnabled(enabled);
@@ -631,9 +636,12 @@ namespace DocMe
                 SetShown(view.afterBoxes, !searching);
                 if (view.toggleRow != null)
                     SetShown(view.toggleRow.root, Visible(view.toggleRow.item));
+                if (!view.built)
+                    continue;
                 foreach (var row in view.rows)
                     SetShown(row.root, Visible(row.item) && (!searching || sectionMode || ShaderLayout.ItemMatches(row.item, query)));
             }
+            BuildOpened();
         }
 
         public float ValueColumnX
@@ -896,6 +904,7 @@ namespace DocMe
             foreach (var item in layout.Ungrouped)
             {
                 var row = AddRow(item);
+                BuildRow(row);
                 looseRows.Add(row);
                 loose.Add(row.root);
             }
@@ -947,6 +956,7 @@ namespace DocMe
                     }
                     ShaderUiServices.Prefs.SetBool(captured.key, e.newValue);
                     MarkOpen(captured.foldout);
+                    BuildOpened();
                 });
 
                 foreach (var item in section.items)
@@ -956,8 +966,9 @@ namespace DocMe
                     var row = AddRow(item);
                     view.rows.Add(row);
                     sectionOf[row] = view;
-                    view.foldout.Add(row.root);
                 }
+                if (view.foldout.value)
+                    BuildRows(view);
                 view.group.Add(view.foldout);
                 Add(view.group);
 
@@ -977,20 +988,63 @@ namespace DocMe
 
         ShaderPropertyRow AddRow(ShaderLayout.Item item)
         {
-            var row = ShaderPropertyFields.Create(this, shader, item);
-            row.mark = NewMark("changed-" + item.name);
+            var row = ShaderPropertyFields.Describe(shader, item);
+            rows.Add(row);
+            rowsByName[item.name] = row;
+            return row;
+        }
+
+        void BuildRow(ShaderPropertyRow row)
+        {
+            ShaderPropertyFields.Build(this, shader, row);
+            row.mark = NewMark("changed-" + row.item.name);
+            SetShown(row.mark, row.changed);
             row.root.Add(row.mark);
             if (ShaderLocker.Allows(shader) && row.type != ShaderPropertyType.Texture)
             {
-                row.keptMark = NewMark("kept-" + item.name);
+                row.keptMark = NewMark("kept-" + row.item.name);
                 row.keptMark.tooltip = Ui("ui.kept", "Stays animatable when the upload locks this material");
                 row.keptMark.AddToClassList(KeptClass);
                 row.root.Add(row.keptMark);
             }
-            rows.Add(row);
-            rowsByName[item.name] = row;
             rowsByRoot[row.root] = row;
-            return row;
+        }
+
+        void BuildRows(SectionView view)
+        {
+            view.built = true;
+            foreach (var row in view.rows)
+            {
+                BuildRow(row);
+                view.foldout.Add(row.root);
+            }
+        }
+
+        /// <summary>Builds the rows of every section that shows, is open and has none yet, and fills them.</summary>
+        void BuildOpened() => BuildWhere(view => view.foldout.value && view.group.style.display != DisplayStyle.None);
+
+        void BuildWhere(Predicate<SectionView> wanted)
+        {
+            if (failed || Editor == null)
+                return;
+            try
+            {
+                bool any = false;
+                foreach (var view in sections)
+                {
+                    if (view.built || !wanted(view))
+                        continue;
+                    BuildRows(view);
+                    any = true;
+                }
+                if (any)
+                    RefreshCore();
+            }
+            // Before the view is shown, the mount catches a failure itself.
+            catch (Exception e) when (panel != null && !ShaderPropertyFields.IsExitGui(e))
+            {
+                Fail(e);
+            }
         }
 
         /// <summary>The small accent bar in the inspector's left margin that shows a value differs from the shader's default.</summary>
@@ -1141,9 +1195,13 @@ namespace DocMe
             if (!MenuOwner(evt.triggerEvent?.target as VisualElement, out var row, out var section))
                 return;
             if (row != null)
+            {
                 AddRowItems(evt.menu, row);
-            else
-                AddSectionItems(evt.menu, section);
+                return;
+            }
+            // Paste and Reset write through the rows' fields.
+            BuildWhere(view => view == section);
+            AddSectionItems(evt.menu, section);
         }
 
         static DropdownMenuAction.Status When(bool enabled) => enabled ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled;
@@ -1329,6 +1387,7 @@ namespace DocMe
                 view.foldout.SetValueWithoutNotify(open);
                 MarkOpen(view.foldout);
             }
+            BuildOpened();
         }
 
         void BuildFooter()

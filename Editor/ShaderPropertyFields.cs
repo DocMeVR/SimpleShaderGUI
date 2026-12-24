@@ -33,6 +33,8 @@ namespace DocMe
     {
         public ShaderLayout.Item item;
         public string kind;
+
+        /// <summary>The row's elements; null until its section is opened for the first time.</summary>
         public VisualElement root;
         public VisualElement field;
         public IMGUIContainer bridge;
@@ -161,11 +163,26 @@ namespace DocMe
             public readonly List<Decoration> decorations = new List<Decoration>();
         }
 
-        public static ShaderPropertyRow Create(IShaderFieldHost host, Shader shader, ShaderLayout.Item item)
+        /// <summary>A row without its fields: enough to compare the value with its default while the section is closed.</summary>
+        public static ShaderPropertyRow Describe(Shader shader, ShaderLayout.Item item)
         {
-            var row = CreateField(host, shader, item);
-            row.type = shader.GetPropertyType(item.index);
-            row.defaultValue = item.textProperties != null ? ShaderPackedText.DefaultOf(shader, item.textProperties) : ShaderValue.DefaultOf(shader, item.index);
+            var type = shader.GetPropertyType(item.index);
+            var flags = shader.GetPropertyFlags(item.index);
+            bool own = !PlanFor(shader, item).unknownDrawer;
+            return new ShaderPropertyRow
+            {
+                item = item,
+                type = type,
+                defaultValue = item.textProperties != null ? ShaderPackedText.DefaultOf(shader, item.textProperties) : ShaderValue.DefaultOf(shader, item.index),
+                scaleOffset = own && type == ShaderPropertyType.Texture && (flags & ShaderPropertyFlags.NoScaleOffset) == 0,
+                alwaysReadOnly = own && (flags & (ShaderPropertyFlags.PerRendererData | ShaderPropertyFlags.NonModifiableTextureData)) != 0,
+            };
+        }
+
+        /// <summary>Gives a described row its fields.</summary>
+        public static void Build(IShaderFieldHost host, Shader shader, ShaderPropertyRow row)
+        {
+            CreateField(host, shader, row);
             row.assign ??= PlainAssign(row, shader);
             if (row.decorationPull != null)
             {
@@ -177,7 +194,6 @@ namespace DocMe
                     decorations(p);
                 };
             }
-            return row;
         }
 
         /// <summary>The section header checkbox of a [SectionToggle] property: it writes like the Toggle row it replaces.</summary>
@@ -289,9 +305,10 @@ namespace DocMe
             };
         }
 
-        static ShaderPropertyRow CreateField(IShaderFieldHost host, Shader shader, ShaderLayout.Item item)
+        static void CreateField(IShaderFieldHost host, Shader shader, ShaderPropertyRow row)
         {
-            var row = new ShaderPropertyRow { item = item, root = new VisualElement() };
+            var item = row.item;
+            row.root = new VisualElement();
             row.root.AddToClassList(RowClass);
             row.root.name = "row-" + item.name;
 
@@ -306,7 +323,7 @@ namespace DocMe
             if (plan.unknownDrawer)
             {
                 BuildBridge(host, row);
-                return row;
+                return;
             }
 
             bool firstHeader = true;
@@ -325,9 +342,8 @@ namespace DocMe
                 }
             }
 
-            var type = shader.GetPropertyType(item.index);
             var flags = shader.GetPropertyFlags(item.index);
-            switch (type)
+            switch (row.type)
             {
                 case ShaderPropertyType.Range:
                     if (plan.drawer == "IntRange") BuildIntRange(host, shader, row);
@@ -352,15 +368,11 @@ namespace DocMe
                     break;
                 default:
                     BuildBridge(host, row);
-                    return row;
+                    return;
             }
 
-            if ((flags & (ShaderPropertyFlags.PerRendererData | ShaderPropertyFlags.NonModifiableTextureData)) != 0)
-            {
-                row.alwaysReadOnly = true;
+            if (row.alwaysReadOnly)
                 row.root.SetEnabled(false);
-            }
-            return row;
         }
 
         static Plan PlanFor(Shader shader, ShaderLayout.Item item)
@@ -851,7 +863,7 @@ namespace DocMe
         {
             string name = row.item.name;
             var dimension = shader.GetPropertyTextureDimension(row.item.index);
-            bool scaleOffset = (flags & ShaderPropertyFlags.NoScaleOffset) == 0;
+            bool scaleOffset = row.scaleOffset;
             bool normal = (flags & ShaderPropertyFlags.Normal) != 0;
 
             var block = new VisualElement();
@@ -903,7 +915,6 @@ namespace DocMe
             row.root.Add(fix);
             row.field = objectField;
             row.kind = KindTexture;
-            row.scaleOffset = scaleOffset;
             row.accepts = v => v.texture == null || dimension == TextureDimension.Any || v.texture.dimension == dimension;
             UndoGrouping.Attach(objectField);
 
