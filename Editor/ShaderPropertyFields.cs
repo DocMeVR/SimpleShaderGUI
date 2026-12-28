@@ -429,7 +429,10 @@ namespace DocMe
             return plan;
         }
 
-        /// <summary>The class Unity would pick for [name]: name, nameDrawer, MaterialnameDrawer, nameDecorator or MaterialnameDecorator, first match wins.</summary>
+        /// <summary>
+        /// The class Unity would pick for [name]: name, nameDrawer, MaterialnameDrawer, nameDecorator or
+        /// MaterialnameDecorator, first match wins.
+        /// </summary>
         static Type FindDrawerType(string name, out bool decorator)
         {
             foreach (var type in TypeCache.GetTypesDerivedFrom<MaterialPropertyDrawer>())

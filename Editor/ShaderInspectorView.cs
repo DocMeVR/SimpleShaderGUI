@@ -305,7 +305,10 @@ namespace DocMe
             ShaderInspectorMount.Fail(this, e);
         }
 
-        /// <summary>Every selected material still exists and uses this view's shader; Unity's own inspector shows no properties for a mixed selection.</summary>
+        /// <summary>
+        /// Every selected material still exists and uses this view's shader; Unity's own inspector shows no properties
+        /// for a mixed selection.
+        /// </summary>
         bool TargetsLiveOnShader()
         {
             var targets = Editor.targets;
@@ -668,7 +671,11 @@ namespace DocMe
         static FontAsset japaneseFont;
         static readonly string[] JapaneseFamilies = { "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", "Hiragino Sans" };
 
-        /// <summary>Japanese in a Japanese font asset built from the system fonts the way NDMF does: outside Japan, Windows otherwise draws the same characters with Chinese glyph shapes, and a legacy dynamic font measures every label as empty.</summary>
+        /// <summary>
+        /// Japanese in a Japanese font asset built from the system fonts the way NDMF does: outside Japan, Windows
+        /// otherwise draws the same characters with Chinese glyph shapes, and a legacy dynamic font measures every
+        /// label as empty.
+        /// </summary>
         void ApplyFont()
         {
             if (ShaderUiLanguage.BaseOf(texts.Language) != "ja")

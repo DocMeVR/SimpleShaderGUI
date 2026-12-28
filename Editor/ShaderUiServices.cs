@@ -46,7 +46,10 @@ namespace DocMe
         public string Text { get; set; } = "";
     }
 
-    /// <summary>Shared services of both inspector paths, each with a seam so tests never touch EditorPrefs, the clipboard, open a browser or need a real config asset.</summary>
+    /// <summary>
+    /// Shared services of both inspector paths, each with a seam so tests never touch EditorPrefs, the clipboard, open
+    /// a browser or need a real config asset.
+    /// </summary>
     public static class ShaderUiServices
     {
         public const string ClassicKey = "DocMe.ShaderUI.classic";

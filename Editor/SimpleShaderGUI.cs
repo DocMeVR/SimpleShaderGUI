@@ -6,24 +6,11 @@ using System.Collections.Generic;
 
 namespace DocMe
 {
-    // Shader author vocabulary (attributes in the Properties block):
-    //   [Foldable(Title)] / [Foldable(Title, open)]     collapsible section (closed by default)
-    //   [Category(Title)]                                bold super-header above a section
-    //   [Tip(text)]                                      tooltip (plain text)
-    //   [Help(text)]                                     info box above the property (plain text)
-    //   [Config(AssetName)]                              name a SimpleShaderConfig asset for banner + links
-    //   [ShowIf(_Prop)] / [ShowIf(_Prop, value)]         show only while _Prop is not 0, or equals value
-    //   [SectionToggle]                                  first property of a section as a checkbox in its header
-    //   [NoAlpha]                                        colour field without alpha, for a colour whose alpha the shader ignores
-    //   [TextInput(_Prop2, _Prop3)]                      text field on a Vector; the text is packed into it and the named hidden Vectors
-    //   [VRCFallback]                                    VRChat Fallback dropdown above the property (the material's VRCFallback tag)
+    // The attributes a shader author can use are listed in the README. The banner and the links come from a
+    // SimpleShaderConfig asset, which the shader names once.
     //
-    // Banner, banner buttons, link sections and section header links live in the
-    // SimpleShaderConfig asset, edited in its Inspector. The shader only names it once.
-    //
-    // Inside an Inspector the material draws with the UI Toolkit view (ShaderInspectorView), mounted from
-    // OnGUI. The IMGUI code below is the fallback: hosts that are not an Inspector, a Unity version where the
-    // mount is unavailable, and the per user Classic inspector switch.
+    // Inside an Inspector the UI Toolkit view (ShaderInspectorView) draws the material, mounted from OnGUI. The code below
+    // is the fallback for other hosts, for a Unity version where the mount does not work, and for the Classic inspector.
     public class SimpleShaderGUI : ShaderGUI
     {
         /// <summary>Test seam: the classic inspector reports where it drew a section's header checkbox, in its container's coordinates.</summary>

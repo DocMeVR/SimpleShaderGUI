@@ -92,7 +92,10 @@ namespace DocMe
             return keys;
         }
 
-        /// <summary>Brings the English file up to date: every tooltip and help key in inspector order; a [Tip] or [Help] still in the shader is the first text of a new key.</summary>
+        /// <summary>
+        /// Brings the English file up to date: every tooltip and help key in inspector order; a [Tip] or [Help] still
+        /// in the shader is the first text of a new key.
+        /// </summary>
         public static void UpdateEnglish(PoFile file, Shader shader)
         {
             if (file.HeaderValue(PoFile.LanguageField) == null)
@@ -103,7 +106,10 @@ namespace DocMe
             Merge(file, wanted, (entry, english) => { }, (key, english) => new PoFile.Entry { key = key, text = english });
         }
 
-        /// <summary>Brings a translation up to date with the wanted keys and their English; memory gives a new key a translation another file already has.</summary>
+        /// <summary>
+        /// Brings a translation up to date with the wanted keys and their English; memory gives a new key a translation
+        /// another file already has.
+        /// </summary>
         public static void UpdateTranslation(PoFile file, List<(string key, string english)> wanted, Func<string, string, string> memory)
         {
             Merge(file, wanted,
@@ -192,7 +198,10 @@ namespace DocMe
             return dot < 0 ? "label" : key.Substring(dot + 1);
         }
 
-        /// <summary>Every Shader UI text the code passes to Ui or UiFormat as a key and an English literal, in code order. problems lists a key given two different English texts.</summary>
+        /// <summary>
+        /// Every Shader UI text the code passes to Ui or UiFormat as a key and an English literal, in code order.
+        /// problems lists a key given two different English texts.
+        /// </summary>
         public static List<(string key, string english)> UiKeys(out List<string> problems)
         {
             problems = new List<string>();
@@ -224,7 +233,10 @@ namespace DocMe
             return Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal);
         }
 
-        /// <summary>Updates every language file of a shader and creates its English file beside the shader when there is none. Returns the files written.</summary>
+        /// <summary>
+        /// Updates every language file of a shader and creates its English file beside the shader when there is none.
+        /// Returns the files written.
+        /// </summary>
         public static List<string> Update(Shader shader)
         {
             var written = new List<string>();
@@ -307,7 +319,11 @@ namespace DocMe
             }
         }
 
-        /// <summary>The file at a project path ready to be updated: a new empty file when there is none; null, with the reason, when it is not clean UTF-8 or has a line the reader cannot read, because writing it back would lose the translator's work.</summary>
+        /// <summary>
+        /// The file at a project path ready to be updated: a new empty file when there is none; null, with the reason,
+        /// when it is not clean UTF-8 or has a line the reader cannot read, because writing it back would lose the
+        /// translator's work.
+        /// </summary>
         internal static PoFile LoadForUpdate(string path, out string reason)
         {
             reason = null;
@@ -374,7 +390,10 @@ namespace DocMe
         static bool CanUpdateSelected()
             => Selection.objects.OfType<Shader>().Any(s => !string.IsNullOrEmpty(ConfigNameOf(s)));
 
-        /// <summary>The name ShaderLayout.Build would find in the shader's [Config(...)], read from the attributes alone, because Unity asks for it every time the Assets menu opens.</summary>
+        /// <summary>
+        /// The name ShaderLayout.Build would find in the shader's [Config(...)], read from the attributes alone,
+        /// because Unity asks for it every time the Assets menu opens.
+        /// </summary>
         internal static string ConfigNameOf(Shader shader)
         {
             string name = null;

@@ -50,7 +50,10 @@ namespace DocMe
             return value;
         }
 
-        /// <summary>The value a new material gets: the Properties block's default, or the texture set in the shader's import settings with Tiling (1, 1) and Offset (0, 0).</summary>
+        /// <summary>
+        /// The value a new material gets: the Properties block's default, or the texture set in the shader's import
+        /// settings with Tiling (1, 1) and Offset (0, 0).
+        /// </summary>
         public static ShaderValue DefaultOf(Shader shader, int index)
         {
             var value = new ShaderValue { type = shader.GetPropertyType(index) };

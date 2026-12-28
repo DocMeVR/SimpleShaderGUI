@@ -298,7 +298,10 @@ namespace DocMe
             EditorApplication.update -= CheckAnimationEnd;
         }
 
-        /// <summary>False when the container belongs to another editor that draws this material inline (a component inspector calling OnInspectorGUI).</summary>
+        /// <summary>
+        /// False when the container belongs to another editor that draws this material inline (a component inspector
+        /// calling OnInspectorGUI).
+        /// </summary>
         static bool Inspects(InspectorElement inspector, MaterialEditor editor)
         {
             if (InspectedEditor == null)
