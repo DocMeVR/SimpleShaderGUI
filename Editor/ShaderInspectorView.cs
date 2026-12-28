@@ -370,6 +370,7 @@ namespace DocMe
                 }
                 catch (Exception)
                 {
+                    // The targets below give the answer then.
                 }
             }
             foreach (var target in Editor.targets)
@@ -1628,6 +1629,7 @@ namespace DocMe
             }
             catch (Exception)
             {
+                // Another Unity version may not have it.
             }
             return null;
         }
@@ -1645,6 +1647,7 @@ namespace DocMe
             }
             catch (Exception)
             {
+                // Another Unity version may not have it.
             }
             return _ => true;
         }
@@ -1659,6 +1662,7 @@ namespace DocMe
             }
             catch (Exception)
             {
+                // Another Unity version may not have it.
             }
             return null;
         }

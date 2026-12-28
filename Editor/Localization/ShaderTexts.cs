@@ -185,9 +185,11 @@ namespace DocMe
                 }
                 catch (IOException)
                 {
+                    // Deleted or locked meanwhile, so this language is left out.
                 }
                 catch (UnauthorizedAccessException)
                 {
+                    // Left out as well.
                 }
             }
             return found;

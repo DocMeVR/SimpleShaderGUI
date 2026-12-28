@@ -121,6 +121,7 @@ namespace DocMe
             }
             catch (Exception)
             {
+                // Not a language the system knows, so its code is the name.
             }
             return code;
         }
@@ -183,14 +184,20 @@ namespace DocMe
                 set
                 {
                     try { language.SetValue(null, value); }
-                    catch (Exception) { }
+                    catch (Exception)
+                    {
+                        // An NDMF that stores it another way keeps its language.
+                    }
                 }
             }
 
             public void Register(string code)
             {
                 try { register?.Invoke(null, new object[] { code }); }
-                catch (Exception) { }
+                catch (Exception)
+                {
+                    // Without NDMF's list the language is missing there and works here.
+                }
             }
         }
     }
